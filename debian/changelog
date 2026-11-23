@@ -28,5 +28,6 @@ openmediavault-filemanager (8.0) stable; urgency=low
   * Audit log in Diagnostics | System Logs.
   * Settings page and optional access for non-administrative users based
     on the shared folder privileges and the file system permissions.
+  * Allow download methods to be called via the download entrypoint
 
  -- OpenMediaVault Plugin Developers <plugins@omv-extras.org>  Wed, 01 Jul 2026 00:00:00 +0000
