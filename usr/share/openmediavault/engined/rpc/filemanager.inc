@@ -104,9 +104,9 @@ class FileManager extends \OMV\Rpc\ServiceAbstract
         $this->registerMethod("emptyTrash");
         $this->registerMethod("getFileContent");
         $this->registerMethod("setFileContent");
-        $this->registerMethod("download");
+        $this->registerMethod("download", null, ["allowlist" => ["download"]]);
         $this->registerMethod("downloadArchive");
-        $this->registerMethod("preview");
+        $this->registerMethod("preview", null, ["allowlist" => ["download"]]);
         $this->registerMethod("uploadChunk");
         $this->registerMethod("downloadUrl");
         $this->registerMethod("transfer");
