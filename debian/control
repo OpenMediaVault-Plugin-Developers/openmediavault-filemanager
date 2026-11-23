@@ -9,7 +9,7 @@ Homepage: http://omv-extras.org/
 
 Package: openmediavault-filemanager
 Architecture: all
-Depends: openmediavault (>= 8.5.12),
+Depends: openmediavault (>= 8.7.2),
          acl,
          bzip2,
          file,
