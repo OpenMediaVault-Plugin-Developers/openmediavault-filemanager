@@ -694,6 +694,27 @@ class FileManager extends \OMV\Rpc\ServiceAbstract
     }
 
     /**
+     * Get the `cp` arguments that preserve the attributes of copied
+     * items. `-a` makes failing to preserve the ownership fatal for
+     * root, so on file systems without Unix ownership and permissions
+     * (e.g. FAT32/exFAT USB drives) every copy would fail although the
+     * data was copied. Skip ownership and mode there.
+     */
+    private function cpPreserveArgs($destDir)
+    {
+        $cmd = new \OMV\System\Process("findmnt", ["-n", "-o", "FSTYPE",
+            "-T", escapeshellarg($destDir)]);
+        $cmd->setQuiet(true);
+        $cmd->execute($output, $exitStatus);
+        $fsType = (0 === $exitStatus) ? trim(implode("", $output)) : "";
+        if (in_array($fsType, ["vfat", "msdos", "exfat", "ntfs", "ntfs3",
+            "fuseblk"], true)) {
+            return ["-a", "--no-preserve=ownership,mode"];
+        }
+        return ["-a"];
+    }
+
+    /**
      * Get the owner of new files and directories: the owner/group of
      * the parent directory, or the calling user for non-administrators.
      * @return array [uid, gid]
@@ -2296,6 +2317,7 @@ class FileManager extends \OMV\Rpc\ServiceAbstract
             $bgOutputFilename) use ($params, $context, $move, $overwrite,
             $sources, $dest, $destRel) {
             $errors = [];
+            $preserveArgs = $this->cpPreserveArgs($dest);
             foreach ($sources as list($relPath, $src)) {
                 $target = build_path(DIRECTORY_SEPARATOR, $dest,
                     basename($src));
@@ -2331,8 +2353,8 @@ class FileManager extends \OMV\Rpc\ServiceAbstract
                     $this->bgOutput($bgOutputFilename, end($errors));
                     continue;
                 }
-                $cmdArgs = $move ? ["-v", "-f", "--"] :
-                    ["-a", "-v", "-f", "--reflink=auto", "--"];
+                $cmdArgs = $move ? ["-v", "-f", "--"] : array_merge(
+                    $preserveArgs, ["-v", "-f", "--reflink=auto", "--"]);
                 $cmdArgs[] = escapeshellarg($src);
                 $cmdArgs[] = escapeshellarg(rtrim($dest, "/") . "/");
                 $cmd = new \OMV\System\Process($move ? "mv" : "cp",
@@ -3119,9 +3141,10 @@ class FileManager extends \OMV\Rpc\ServiceAbstract
             $errors = [];
             foreach ($items as list($relPath, $path)) {
                 $target = $this->copyPath($path);
-                $cmd = new \OMV\System\Process("cp", ["-a", "-v", "-T",
+                $cmd = new \OMV\System\Process("cp", array_merge(
+                    $this->cpPreserveArgs(dirname($target)), ["-v", "-T",
                     "--reflink=auto", "--", escapeshellarg($path),
-                    escapeshellarg($target)]);
+                    escapeshellarg($target)]));
                 $cmd->setRedirect2to1();
                 if (0 !== $this->exec($cmd->getCommandLine(), $output,
                     $bgOutputFilename)) {
